@@ -1,0 +1,12 @@
+# Supabase project config (used when deploying with: supabase functions deploy)
+#
+# IMPORTANT for CORS: submit-appointment must have verify_jwt = false so that
+# the browser's OPTIONS preflight request is allowed. Otherwise Supabase returns
+# 401 before your function runs and you get "blocked by CORS policy".
+
+[functions.submit-appointment]
+verify_jwt = false
+
+# Auth is verified inside the function with getUser(token)
+[functions.delete-appointment]
+verify_jwt = false

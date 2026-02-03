@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-surface text-gray-100 antialiased min-h-screen;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+
+/* Native-feel form controls */
+input, select, textarea, button {
+  font-size: 16px; /* Prevents iOS zoom on focus */
+}
+
+/* Progress bar transition */
+.progress-fill {
+  transition: width 0.3s ease-out;
+}
+
+/* Card tap feedback */
+.card-tap:active {
+  @apply bg-surface-elevated/80;
+}
+
+/* Dashboard shared */
+.dashboard-card {
+  @apply rounded-2xl bg-surface-card/80 border border-white/10 shadow-card backdrop-blur-sm overflow-hidden;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.15), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+.dashboard-card-header {
+  @apply border-b border-white/5 flex items-center justify-between gap-3;
+  padding: 16px;
+}
+@media (min-width: 640px) {
+  .dashboard-card-header {
+    padding: 24px;
+  }
+}
+.dashboard-card-content {
+  padding: 16px;
+  padding-top: 20px;
+}
+@media (min-width: 640px) {
+  .dashboard-card-content {
+    padding: 24px;
+    padding-top: 24px;
+  }
+}
+.dashboard-label {
+  @apply block text-xs font-medium text-gray-400;
+  margin-bottom: 8px;
+}
+.dashboard-field {
+  margin-bottom: 16px;
+}
+.dashboard-field:first-child {
+  margin-top: 0;
+}
+.input-field {
+  @apply w-full rounded-xl bg-surface border border-white/10 text-white placeholder-gray-500;
+  min-height: 48px;
+  padding: 12px 14px;
+  font-size: 16px;
+  @apply focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent focus:ring-offset-2 focus:ring-offset-surface;
+}
+.btn-primary {
+  @apply inline-flex items-center justify-center rounded-xl font-medium text-white bg-accent;
+  padding: 12px 20px;
+  min-height: 44px;
+  @apply hover:bg-blue-600 active:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-surface transition-colors disabled:opacity-60;
+}
+.btn-secondary {
+  @apply inline-flex items-center justify-center rounded-xl font-medium text-gray-300 bg-white/10 border border-white/10;
+  padding: 12px 20px;
+  min-height: 44px;
+  @apply hover:bg-white/15 hover:border-white/15 active:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/20 focus:ring-offset-2 focus:ring-offset-surface transition-colors disabled:opacity-60;
+}
+.btn-danger {
+  @apply inline-flex items-center justify-center rounded-xl font-medium text-white bg-red-600;
+  padding: 12px 20px;
+  min-height: 44px;
+  @apply hover:bg-red-700 active:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-surface transition-colors disabled:opacity-60;
+}
