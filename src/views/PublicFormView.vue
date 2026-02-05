@@ -31,11 +31,8 @@
             <p v-if="clinic?.tagline" class="step1-body__tagline">{{ clinic.tagline }}</p>
             <p v-else class="step1-body__tagline">Get started with a quick conversation.</p>
             <p v-if="clinic?.promotional_offer" class="step1-body__promo">{{ clinic.promotional_offer }}</p>
-            <div class="step1-body__badges">
-              <span class="step1-body__badge">10+ years in business</span>
-              <span class="step1-body__badge">Budget-friendly</span>
-              <span class="step1-body__badge">Customized solutions</span>
-              <span class="step1-body__badge">Licensed</span>
+            <div v-if="displayBadges.length" class="step1-body__badges">
+              <span v-for="(badge, i) in displayBadges" :key="i" class="step1-body__badge">{{ badge }}</span>
             </div>
           </div>
 
@@ -259,6 +256,12 @@ const success = ref(false)
 
 const brandColor = computed(() => clinic.value?.brand_color || '#2563eb')
 const brandBg = computed(() => clinic.value?.brand_color || '#2563eb')
+
+const displayBadges = computed(() => {
+  const raw = clinic.value?.badges
+  if (!Array.isArray(raw)) return []
+  return raw.filter((b) => typeof b === 'string' && b.trim().length > 0).map((b) => b.trim().slice(0, 30))
+})
 
 const timingOptions = [
   { value: 'asap', label: 'As soon as possible' },

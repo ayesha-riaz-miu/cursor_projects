@@ -11,6 +11,7 @@ const form = ref({
   brand_color: '#2563eb',
   logo_url: null,
   notification_email: '',
+  badges: [],
 })
 const saving = ref(false)
 const saveError = ref('')
@@ -55,6 +56,7 @@ export function useDashboardData() {
         brand_color: data.brand_color ?? '#2563eb',
         logo_url: data.logo_url ?? null,
         notification_email: data.notification_email ?? '',
+        badges: Array.isArray(data.badges) ? [...data.badges] : [],
       }
     } else {
       const { error: insertErr } = await supabase.from('clinic_settings').insert({
@@ -71,6 +73,7 @@ export function useDashboardData() {
           brand_color: settings.value.brand_color,
           logo_url: settings.value.logo_url,
           notification_email: settings.value.notification_email ?? '',
+          badges: Array.isArray(settings.value.badges) ? [...settings.value.badges] : [],
         }
       }
     }
@@ -86,6 +89,10 @@ export function useDashboardData() {
       saving.value = false
       return
     }
+    const normalizedBadges = (Array.isArray(form.value.badges) ? form.value.badges : [])
+      .map((b) => String(b).trim().replace(/\s+/g, ' ').slice(0, 30))
+      .filter(Boolean)
+      .slice(0, 6)
     const { error } = await supabase
       .from('clinic_settings')
       .upsert(
@@ -97,6 +104,7 @@ export function useDashboardData() {
           brand_color: form.value.brand_color,
           logo_url: form.value.logo_url,
           notification_email: form.value.notification_email || null,
+          badges: normalizedBadges,
         },
         { onConflict: 'owner_id' }
       )

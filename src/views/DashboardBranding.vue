@@ -51,6 +51,63 @@
                 </div>
               </div>
             </div>
+            <div class="dashboard-field">
+              <label class="dashboard-label">Badges</label>
+              <p class="text-xs text-gray-500 mb-2">Pill labels on your public form (0–6 badges, max 30 characters each).</p>
+              <div class="space-y-2">
+                <div
+                  v-for="(badge, index) in form.badges"
+                  :key="index"
+                  class="flex items-center gap-2"
+                >
+                  <input
+                    :value="badge"
+                    type="text"
+                    class="input-field flex-1 max-w-xs"
+                    placeholder="e.g. 10+ years in business"
+                    maxlength="30"
+                    @input="(e) => setBadge(index, e.target.value)"
+                  />
+                  <span class="text-xs text-gray-500 w-8 flex-shrink-0">{{ (badge || '').length }}/30</span>
+                  <div class="flex items-center gap-1 flex-shrink-0">
+                    <button
+                      type="button"
+                      title="Move up"
+                      :disabled="index === 0"
+                      class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none"
+                      @click="moveBadge(index, -1)"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
+                    </button>
+                    <button
+                      type="button"
+                      title="Move down"
+                      :disabled="index === form.badges.length - 1"
+                      class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:pointer-events-none"
+                      @click="moveBadge(index, 1)"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+                    </button>
+                    <button
+                      type="button"
+                      title="Remove badge"
+                      class="p-2 rounded-lg text-gray-400 hover:text-red-400 hover:bg-white/10"
+                      @click="removeBadge(index)"
+                    >
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                    </button>
+                  </div>
+                </div>
+                <button
+                  v-if="form.badges.length < 6"
+                  type="button"
+                  class="btn-secondary text-sm"
+                  @click="addBadge"
+                >
+                  Add badge
+                </button>
+              </div>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-3 mt-6">
             <button type="submit" :disabled="saving" class="btn-primary w-full sm:w-auto">
@@ -86,6 +143,36 @@ const {
 
 function handleLogoChange(e) {
   onLogoChange(e, logoInputRef.value)
+}
+
+const MAX_BADGES = 6
+const MAX_BADGE_LEN = 30
+
+function setBadge(index, value) {
+  // Preserve spaces while typing; only enforce max length (trim/collapse on save)
+  const raw = (value || '').slice(0, MAX_BADGE_LEN)
+  const next = [...(form.value.badges || [])]
+  next[index] = raw
+  form.value.badges = next
+}
+
+function addBadge() {
+  if ((form.value.badges || []).length >= MAX_BADGES) return
+  form.value.badges = [...(form.value.badges || []), '']
+}
+
+function removeBadge(index) {
+  const next = [...(form.value.badges || [])]
+  next.splice(index, 1)
+  form.value.badges = next
+}
+
+function moveBadge(index, delta) {
+  const next = [...(form.value.badges || [])]
+  const to = index + delta
+  if (to < 0 || to >= next.length) return
+  ;[next[index], next[to]] = [next[to], next[index]]
+  form.value.badges = next
 }
 
 onMounted(() => init())
