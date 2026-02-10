@@ -19,9 +19,6 @@
             placeholder="doctor@clinic.com"
           />
           <p class="mt-2 text-xs text-gray-500">New submissions will be sent to this address.</p>
-          <p class="mt-3 text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2">
-            To receive emails, set <strong>RESEND_API_KEY</strong> in Supabase: Project → Edge Functions → Secrets. Get a key at <a href="https://resend.com" target="_blank" rel="noopener" class="underline hover:no-underline">resend.com</a>. For production, verify a domain in Resend and set <strong>RESEND_FROM</strong> (e.g. <code class="text-[10px]">alerts@yourdomain.com</code>).
-          </p>
         </div>
         <div class="flex flex-wrap items-center gap-3 mt-6">
           <button type="button" @click="saveSettings" :disabled="saving" class="btn-primary w-full sm:w-auto">

@@ -1,7 +1,8 @@
 // @ts-nocheck — Supabase Edge Function (Deno); editor doesn't have Deno types
-// Submit appointment (public form) + send email to doctor.
+// Submit appointment (public form) + notify doctor via Zapier webhook or Resend email.
 // Invoke: POST /functions/v1/submit-appointment with body: { owner_id, patient_name, ... }
-// Requires: SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY (or skip email if unset)
+// Requires: SUPABASE_SERVICE_ROLE_KEY
+// Optional: ZAPIER_WEBHOOK_URL (primary), RESEND_API_KEY (fallback if no Zapier)
 
 import { createClient } from "jsr:@supabase/supabase-js@2"
 
@@ -154,20 +155,66 @@ Deno.serve(async (req) => {
       ? String(settings.notification_email).trim()
       : null
     const clinicName = settings?.clinic_name || 'Clinic'
+    const zapierWebhookUrl = (Deno.env.get('ZAPIER_WEBHOOK_URL') || '').trim() || null
     const fromEmail = (Deno.env.get('RESEND_FROM') || '').trim() || 'onboarding@resend.dev'
 
     if (toEmail) {
-      if (!resendApiKey) {
-        const { error: logErr } = await supabase.from('notification_log').insert({
-          appointment_id: appointment!.id,
-          owner_id: payload.owner_id,
-          to_email: toEmail,
-          status: 'failed',
-          error_message: 'RESEND_API_KEY not set. Set it in Supabase: Project → Edge Functions → Secrets.',
-        })
-        if (logErr) console.error('notification_log insert failed:', logErr.message)
-        console.error('submit-appointment: notification email skipped – RESEND_API_KEY not set. Set secret in Supabase.')
-      } else {
+      // ── Zapier webhook (primary) ──────────────────────────────────
+      if (zapierWebhookUrl) {
+        try {
+          const zapierPayload = {
+            appointment_id: appointment!.id,
+            owner_id: payload.owner_id,
+            clinic_name: clinicName,
+            to_email: toEmail,
+            patient_name: payload.patient_name,
+            patient_email: payload.patient_email ?? null,
+            patient_phone: payload.patient_phone ?? null,
+            consultation_date: payload.consultation_date ?? null,
+            consultation_time: payload.consultation_time ?? null,
+            timing_preference: payload.timing_preference ?? null,
+            major_concern: payload.major_concern ?? null,
+            gender: payload.gender ?? null,
+            city: payload.city ?? null,
+            allow_updates: payload.allow_updates ?? false,
+            created_at: new Date().toISOString(),
+          }
+
+          const zapRes = await fetch(zapierWebhookUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(zapierPayload),
+          })
+
+          const zapStatus = zapRes.ok ? 'sent' : 'failed'
+          const zapError = zapRes.ok ? null : `Zapier ${zapRes.status} ${zapRes.statusText}`
+
+          const { error: logErr } = await supabase.from('notification_log').insert({
+            appointment_id: appointment!.id,
+            owner_id: payload.owner_id,
+            to_email: toEmail,
+            status: zapStatus,
+            error_message: zapError,
+          })
+          if (logErr) console.error('notification_log insert failed:', logErr.message)
+          if (!zapRes.ok) {
+            console.error('submit-appointment: Zapier webhook failed:', zapError)
+          }
+        } catch (zapErr) {
+          const zapErrMsg = zapErr instanceof Error ? zapErr.message : String(zapErr)
+          console.error('submit-appointment: Zapier webhook error:', zapErrMsg)
+          const { error: logErr } = await supabase.from('notification_log').insert({
+            appointment_id: appointment!.id,
+            owner_id: payload.owner_id,
+            to_email: toEmail,
+            status: 'failed',
+            error_message: `Zapier webhook error: ${zapErrMsg}`,
+          })
+          if (logErr) console.error('notification_log insert failed:', logErr.message)
+        }
+
+      // ── Resend email (fallback when no Zapier) ────────────────────
+      } else if (resendApiKey) {
         const subject = `New appointment request – ${clinicName}`
         const text = [
           `New appointment request`,
@@ -216,6 +263,18 @@ Deno.serve(async (req) => {
         if (!resendRes.ok) {
           console.error('submit-appointment: Resend failed:', errorMessage || resendRes.statusText)
         }
+
+      // ── Neither Zapier nor Resend configured ──────────────────────
+      } else {
+        const { error: logErr } = await supabase.from('notification_log').insert({
+          appointment_id: appointment!.id,
+          owner_id: payload.owner_id,
+          to_email: toEmail,
+          status: 'failed',
+          error_message: 'No notification method configured. Set ZAPIER_WEBHOOK_URL or RESEND_API_KEY in Supabase Edge Function Secrets.',
+        })
+        if (logErr) console.error('notification_log insert failed:', logErr.message)
+        console.error('submit-appointment: notification skipped – neither ZAPIER_WEBHOOK_URL nor RESEND_API_KEY is set.')
       }
     }
 
